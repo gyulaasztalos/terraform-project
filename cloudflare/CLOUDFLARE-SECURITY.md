@@ -41,7 +41,7 @@ steps below are reference, not to-do.
 | `anitatorta.hu` zone unmanaged; `http://www` fell through to a dead origin; domain spoofable | Adopted; one-hop redirect; null MX + SPF `-all` + DMARC `reject` | `anitatorta.tf` |
 | Umami dashboard reachable if the tunnel route is ever widened | WAF: `stats` serves only `/script.js` + `/api/send` | `anitatortai.tf` |
 | No edge block for `/metrics` / dotfiles; no form flood brake | WAF rule + the one free rate-limiting rule | `anitatortai.tf` |
-| DNSSEC off on both `.hu` zones | Signing on, **DS still to add at registrar** | `anitatortai.tf`, `anitatorta.tf` |
+| DNSSEC off on both `.hu` zones | Signing on, DS at the registrar, **active** | `anitatortai.tf`, `anitatorta.tf` |
 | `asztalos.net` + `anitatorta.hu`: TLS 1.0, plain HTTP, SSL "Full", no HSTS | Baseline settings on all zones | `zone_settings.tf` |
 | Bot settings could hide the business site from search engines | Bot Fight Mode + AI-bot blocking pinned **off** on `anitatortai.hu` | `zone_settings.tf` |
 | Certificate Transparency monitoring off | On, all three zones | API (no TF resource) |
@@ -64,8 +64,9 @@ Terraform Cloud and Cloudflare itself.
 - Page Shield: cake-order's strict CSP (no third-party scripts) is the stronger
   control.
 
-**Still yours:** DS records at the .hu registrar (added 2026-12-03, waiting for
-the registry), API token expiry dates, and passkey as a second factor.
+**Account decisions (2026-12-03):** passkey added alongside TOTP. API tokens
+stay **non-expiring** by choice; the mitigation is tight zone scoping, storage
+only in 1Password / Terraform Cloud, and rotation if one ever leaks.
 
 ---
 
