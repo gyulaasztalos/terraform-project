@@ -1,2 +1,6 @@
+# --- Private notes — MUST NOT be published (this repo is public) ---
+NOTES.md
+PLANNING.md
+
 .terraform/
 terraform.tfstate*

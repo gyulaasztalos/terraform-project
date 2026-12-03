@@ -26,7 +26,7 @@ resource "cloudflare_dns_record" "terraform_managed_resource_8663194f1dcc57cdec3
   proxied = false
   ttl     = 600
   type    = "A"
-  content = "84.0.241.232"
+  content = "192.0.2.1" # placeholder: the DDNS updater owns the real address
   zone_id = "c292442e09dde675d6f337a5f4d9e7a6"
 
   lifecycle {
@@ -40,7 +40,7 @@ resource "cloudflare_dns_record" "terraform_managed_resource_e61c50ebcdbe13fb312
   proxied = false
   ttl     = 600
   type    = "AAAA"
-  content = "2001:4c4e:d:16dc:ddc2:da1f:714a:37a1"
+  content = "2001:db8::1" # placeholder: the DDNS updater owns the real address
   zone_id = "c292442e09dde675d6f337a5f4d9e7a6"
 
   lifecycle {
@@ -142,12 +142,15 @@ resource "cloudflare_dns_record" "terraform_managed_resource_397463f674c69ac8ea5
   zone_id = "c292442e09dde675d6f337a5f4d9e7a6"
 }
 
+# Redirect-only hostname: the edge answers with the github_redirect ruleset, so
+# it needs no origin. Originless placeholder (TEST-NET-1) rather than a CNAME to
+# the DDNS apex, so no proxied name is tied to the home IP.
 resource "cloudflare_dns_record" "github_asztalos_net" {
   name    = "github.asztalos.net"
   proxied = true
   ttl     = 1
-  type    = "CNAME"
-  content = "asztalos.net" // or any valid content; must be proxied
+  type    = "A"
+  content = "192.0.2.1"
   zone_id = "c292442e09dde675d6f337a5f4d9e7a6"
 }
 

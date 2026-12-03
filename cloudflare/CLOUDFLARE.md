@@ -27,11 +27,8 @@ mTLS ruleset + CA hostname association, and (`zone_settings.tf`) zone security
 settings and bot settings.
 
 **NOT managed in Terraform**:
-- **Account-level settings** (2FA, API tokens, Zero Trust / Access,
-  **notification policies**, DMARC Management toggle) → dashboard/API; the
-  Terraform token is zone-scoped on purpose. Notifications (all email to the
-  account address): tunnel health, tunnel created/deleted, Universal SSL, HTTP
-  DDoS, Security Insights, abuse reports.
+- **Account-level settings** (authentication, API tokens, Zero Trust / Access,
+  notification policies, DMARC Management toggle) → dashboard/API.
 - **Certificate Transparency alerts** → no provider resource; enabled via API on
   all three zones (Dec 2026).
 - **Tunnel creation + public-hostname → service mapping** → Zero Trust dashboard

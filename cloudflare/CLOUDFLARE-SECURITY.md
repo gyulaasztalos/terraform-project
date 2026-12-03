@@ -24,49 +24,9 @@ Anything Pro/Business/Enterprise-only is **omitted entirely**.
 > abuse, Client-side abuse). Where a label may have moved, the *setting name* is
 > given too — search the dashboard search bar (`/`) for it.
 
----
-
-## Status — December 2026 assessment
-
-Audited against the live account and current Cloudflare docs on 2026-12-03.
-Most of this guide's checklist is now **Terraform-managed**, so the dashboard
-steps below are reference, not to-do.
-
-| Finding | Fix | Where |
-|---|---|---|
-| `terraform plan` failed on every run (import of a deleted apex record) | Apex modelled as the live pre-launch placeholder behind `anitatortai_live` | `anitatortai.tf` |
-| Dashboard-only drift (Facebook redirect rule inside a TF ruleset, `stats` record, all mail records) | Adopted with `import {}` blocks | `anitatortai.tf` |
-| `anitatortai.hu` DKIM CNAME was **proxied**, so DKIM failed | DNS-only, pinned | `anitatortai.tf` |
-| `anitatortai.hu` DMARC `p=none` (spoofable) | `p=quarantine` | `anitatortai.tf` |
-| `anitatorta.hu` zone unmanaged; `http://www` fell through to a dead origin; domain spoofable | Adopted; one-hop redirect; null MX + SPF `-all` + DMARC `reject` | `anitatorta.tf` |
-| Umami dashboard reachable if the tunnel route is ever widened | WAF: `stats` serves only `/script.js` + `/api/send` | `anitatortai.tf` |
-| No edge block for `/metrics` / dotfiles; no form flood brake | WAF rule + the one free rate-limiting rule | `anitatortai.tf` |
-| DNSSEC off on both `.hu` zones | Signing on, DS at the registrar, **active** | `anitatortai.tf`, `anitatorta.tf` |
-| `asztalos.net` + `anitatorta.hu`: TLS 1.0, plain HTTP, SSL "Full", no HSTS | Baseline settings on all zones | `zone_settings.tf` |
-| Bot settings could hide the business site from search engines | Bot Fight Mode + AI-bot blocking pinned **off** on `anitatortai.hu` | `zone_settings.tf` |
-| Certificate Transparency monitoring off | On, all three zones | API (no TF resource) |
-| No notifications at all | 6 email policies: tunnel health, tunnel created/deleted, Universal SSL, HTTP DDoS, Security Insights, abuse reports | API (account level) |
-| `anitatortai.hu` DMARC had no reporting | DMARC Management on; `rua` in the record | `anitatortai.tf` + API |
-
-**Account level** (done via the API, not Terraform: the CI token stays
-zone-scoped). Verified: one member, 2FA on; `asztalos.net` registrar-locked at
-Cloudflare Registrar; both tunnels have a catch-all `http_status:404` and
-`stats` is path-limited at the tunnel too; audit log shows only your IPs,
-Terraform Cloud and Cloudflare itself.
-
-**Deliberately left alone:**
-- Home Assistant mTLS skip + block pair (Security Center flags "too many skip
-  rules"). Equivalent to one rule, but the with-certificate path can't be tested
-  from here and a mistake locks you out.
-- `local.asztalos.net` / `*.local` resolving publicly to the DDNS home IP. The
-  apex already publishes that IP by design.
-- Managed `security.txt`: expires yearly, little value for a bakery site.
-- Page Shield: cake-order's strict CSP (no third-party scripts) is the stronger
-  control.
-
-**Account decisions (2026-12-03):** passkey added alongside TOTP. API tokens
-stay **non-expiring** by choice; the mitigation is tight zone scoping, storage
-only in 1Password / Terraform Cloud, and rotation if one ever leaks.
+> Most settings in this guide are now **Terraform-managed** (DNS, redirects,
+> WAF and rate-limiting rules, DNSSEC, zone security and bot settings); see
+> [`CLOUDFLARE.md`](CLOUDFLARE.md). The dashboard steps below are reference.
 
 ---
 
@@ -670,7 +630,7 @@ yourself only, instead of blocking it.
 4. **Next** → **Add policy**:
    - Policy name: `Me only`
    - Action: **Allow**
-   - Configure rules → Include → Selector **Emails** → value `gyula@asztalos.net`
+   - Configure rules → Include → Selector **Emails** → value *your own e-mail address*
 5. **Next** → leave defaults → **Add application**.
 6. Identity: with no IdP configured, Cloudflare uses **One-time PIN** — it emails
    a code to the allowlisted address. That's sufficient. To use Google/GitHub
