@@ -19,21 +19,25 @@ How the HomeLab uses Cloudflare: **tunnels** (no open inbound ports), DNS, edge
 |------|---------|
 | `asztalos.net` | Personal/HomeLab: DDNS apex, `*.local.asztalos.net` split-horizon names, `homeassistant` (mTLS tunnel), `github` redirect, iCloud mail |
 | `anitatortai.hu` | Public pastry business site (cake-order), via the k3s tunnel |
+| `anitatorta.hu` | Alias domain: apex + `www` 301 to `anitatortai.hu`; null MX, SPF `-all`, DMARC `reject` (sends no mail) |
 
-**Managed in Terraform**: DNS records, dynamic-redirect rulesets, the Home
-Assistant mTLS WAF ruleset + CA hostname association.
+**Managed in Terraform**: DNS records (mail included, pinned DNS-only),
+redirect rulesets, WAF custom + rate-limiting rules, DNSSEC, the Home Assistant
+mTLS ruleset + CA hostname association, and (`zone_settings.tf`) zone security
+settings and bot settings.
 
-**NOT managed in Terraform** (deliberately — the API token has zone-settings
-*read* only, and some things Terraform can't safely hold):
-- **Zone security settings** (SSL/TLS mode, HSTS, TLS min version, Bot Fight
-  Mode) → dashboard, one-time (see §4).
+**NOT managed in Terraform**:
+- **Account-level settings** (2FA, notifications, API tokens, Zero Trust /
+  Access) → dashboard; the Terraform token is zone-scoped.
+- **Certificate Transparency alerts** → no provider resource; enabled via API on
+  all three zones (Dec 2026).
 - **Tunnel creation + public-hostname → service mapping** → Zero Trust dashboard
   (see §3). The tunnel *token* lives in 1Password; `cloudflared` runs in-cluster
   (ArgoCD repo).
 - **Client certificate issuance** for mTLS → by hand (README §"Client
   certificate").
-- **iCloud mail records** (MX/SPF/DKIM/`apple-domain`/`_dmarc`) → left
-  dashboard-managed and **DNS-only**; never proxy or shadow them.
+- **DS records** → at the .hu registrar (Terraform outputs `anitatortai_ds` /
+  `anitatorta_ds`); the registry doesn't pick them up automatically.
 
 ## 2. The tunnel model (why there are no open ports)
 

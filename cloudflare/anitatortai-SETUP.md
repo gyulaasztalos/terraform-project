@@ -25,25 +25,16 @@ Zero Trust → Networks → Tunnels → **Create a tunnel** → *Cloudflared* �
 **`cloudflare_tunnel_token`** = the token from step 1. (ArgoCD's
 `cake-order-tunnel-secret` ExternalSecret already references this field.)
 
-## 3. Fill in the Terraform locals
-In `anitatortai.tf`:
-- `anitatortai_zone_id` = Cloudflare → `anitatortai.hu` → Overview → API → **Zone ID**.
-- `anitatortai_tunnel_hostname` = `<TUNNEL-UUID>.cfargotunnel.com` (from step 1).
+## 3. Flip the go-live switch (Terraform)
+Until launch the apex is an originless placeholder (proxied `A 192.0.2.1`) that
+the edge 301s to the Facebook page. In `anitatortai.tf`:
+- check `anitatortai_tunnel_hostname` = `<TUNNEL-UUID>.cfargotunnel.com` (step 1),
+- set `anitatortai_live = true`.
 
-## 4. Remove the old rackhost records (BEFORE `terraform apply`)
-A CNAME cannot coexist with an A/AAAA at the apex, so the rackhost redirect
-records must go first. In the `anitatortai.hu` DNS tab, **delete**:
-- the apex **A** (and any **AAAA**) record pointing at the rackhost redirect IP,
-- any **`www` A/AAAA/CNAME** left over from rackhost.
-(These were imported with the zone and are not Terraform-managed, so delete them
-in the dashboard.) **Do NOT delete** the mail records — see step 6.
-
-## 5. Apply the Terraform
-From `cloudflare/`: `terraform plan` then `terraform apply` (a remote run in the
-`homelab-cloudflare` workspace). This creates:
-- proxied CNAME `anitatortai.hu` → `<uuid>.cfargotunnel.com`
-- proxied CNAME `www.anitatortai.hu` → `anitatortai.hu`
-- the `www → apex` 301 redirect ruleset.
+Commit + push to `main`; CI applies it. That replaces the apex record with a
+proxied CNAME to the tunnel (expect a few seconds of 5xx on the apex) and drops
+the Facebook redirect rule. `www`, `stats`, the mail records, the WAF and
+rate-limiting rules and DNSSEC are already managed and need no change.
 
 ## 6. Point the tunnel at the app + verify mail
 - In the tunnel's **Public Hostnames**, add one entry:
@@ -61,22 +52,13 @@ From `cloudflare/`: `terraform plan` then `terraform apply` (a remote run in the
   the tunnel; cloudflared→app is the `HTTP` leg above — plaintext but in-cluster
   and locked down by the NetworkPolicy. The app serves plain HTTP on :8000 and
   needs **no cert and no port 443**.
-- Confirm the iCloud **mail** records are present and **DNS-only (grey cloud)**:
-  `MX` mx01/mx02.mail.icloud.com, `TXT` SPF `v=spf1 include:icloud.com ~all`,
-  `CNAME` `sig1._domainkey`, the `apple-domain=…` TXT, and (if present) `_dmarc`.
-  Leave these dashboard-managed; never proxy them.
+- The iCloud **mail** records are Terraform-managed and pinned **DNS-only**
+  (a proxied DKIM CNAME breaks DKIM). Nothing to do.
 
-## 7. Zone security settings (best practice, one-time)
-`anitatortai.hu` → SSL/TLS and Security:
-- **SSL/TLS mode: Full (strict)** — the tunnel origin presents a valid cert.
-- **Always Use HTTPS: On**
-- **Minimum TLS Version: 1.2**
-- **Automatic HTTPS Rewrites: On**
-- **HSTS: Enable** — max-age 6 months, includeSubDomains on, preload off (turn
-  preload on only once you're confident every subdomain is HTTPS-only).
-- **Security → Bots → Bot Fight Mode: On** (free tier).
-- Optional defense-in-depth: a WAF custom rule blocking `/metrics` at the edge
-  (the app already 404s it on the public Host, so this is belt-and-suspenders).
+## 7. Zone security settings
+Terraform-managed (`zone_settings.tf`): Full (strict), Always Use HTTPS, TLS ≥
+1.2, HSTS, and Bot Fight Mode / AI-bot blocking pinned **off** so search engines
+can crawl the site. See `CLOUDFLARE-SECURITY.md` for the reasoning.
 
 ## 8. Deploy the app + release
 - App config is already set for the apex (`BASE_URL=https://anitatortai.hu`,
@@ -94,10 +76,3 @@ From `cloudflare/`: `terraform plan` then `terraform apply` (a remote run in the
 - `https://anitatortai.hu/metrics` returns 404 (Host-gated); Prometheus still
   scrapes it in-cluster.
 - Send a mail to info@anitatortai.hu to confirm delivery is unaffected.
-
----
-_Note: the existing `homeassistant` CNAME in `main.tf` uses `ignore_changes =
-[content]` with a stale `asztalos.net` placeholder — it relies on a manual
-dashboard fix and wouldn't reproduce on a fresh account. `anitatortai.tf`
-deliberately pins the real `cfargotunnel.com` target instead, so the plan is
-complete. Consider converting the homeassistant record to the same style._
