@@ -26,6 +26,33 @@ Anything Pro/Business/Enterprise-only is **omitted entirely**.
 
 ---
 
+## Status — December 2026 assessment
+
+Audited against the live account and current Cloudflare docs on 2026-12-03.
+Most of this guide's checklist is now **Terraform-managed**, so the dashboard
+steps below are reference, not to-do.
+
+| Finding | Fix | Where |
+|---|---|---|
+| `terraform plan` failed on every run (import of a deleted apex record) | Apex modelled as the live pre-launch placeholder behind `anitatortai_live` | `anitatortai.tf` |
+| Dashboard-only drift (Facebook redirect rule inside a TF ruleset, `stats` record, all mail records) | Adopted with `import {}` blocks | `anitatortai.tf` |
+| `anitatortai.hu` DKIM CNAME was **proxied**, so DKIM failed | DNS-only, pinned | `anitatortai.tf` |
+| `anitatortai.hu` DMARC `p=none` (spoofable) | `p=quarantine` | `anitatortai.tf` |
+| `anitatorta.hu` zone unmanaged; `http://www` fell through to a dead origin; domain spoofable | Adopted; one-hop redirect; null MX + SPF `-all` + DMARC `reject` | `anitatorta.tf` |
+| Umami dashboard reachable if the tunnel route is ever widened | WAF: `stats` serves only `/script.js` + `/api/send` | `anitatortai.tf` |
+| No edge block for `/metrics` / dotfiles; no form flood brake | WAF rule + the one free rate-limiting rule | `anitatortai.tf` |
+| DNSSEC off on both `.hu` zones | Signing on, **DS still to add at registrar** | `anitatortai.tf`, `anitatorta.tf` |
+| `asztalos.net` + `anitatorta.hu`: TLS 1.0, plain HTTP, SSL "Full", no HSTS | Baseline settings on all zones | `zone_settings.tf` |
+| Bot settings could hide the business site from search engines | Bot Fight Mode + AI-bot blocking pinned **off** on `anitatortai.hu` | `zone_settings.tf` |
+| Certificate Transparency monitoring off | On, all three zones | API (no TF resource) |
+
+Still manual (account level, outside the zone-scoped token): 2FA/passkey, API
+token expiry, notifications (Tunnel health, Universal SSL, DNSSEC), registrar
+lock + DS records at the .hu registrar, and enabling DMARC Management on
+`anitatortai.hu` to get aggregate reports (`rua`).
+
+---
+
 ## Table of contents
 
 - [Part A — Account level](#part-a--account-level) (Manage account, Notifications, Observe, Protect & Connect)
@@ -314,7 +341,8 @@ A curated subset of Cloudflare's managed WAF rules covering high-impact,
 widely-exploited CVEs (Log4j, Shellshock, common RCEs). Deployed by default on
 Free. You can't tune individual rules on Free — just confirm it's enabled and
 leave it. Free tier does **not** include the full Cloudflare Managed Ruleset or
-OWASP Core Ruleset.
+OWASP Core Ruleset. The API showing **no** `http_request_firewall_managed`
+entrypoint on a Free zone is normal: the Free ruleset runs by default.
 
 ### Custom rules — 🔴 Must set (you get **5**)
 Your own `if <expression> then <action>` rules evaluated at the edge before
@@ -352,7 +380,14 @@ calls, RSS readers and your own monitoring. Know where the toggle is; leave it
 
 ## D3. Security → Bot traffic
 
-### Bot Fight Mode — 🟡 Nice to have — **with a serious caveat** ⚠️
+### Bot Fight Mode — ⛔ Do not set on `anitatortai.hu` (search visibility) ⚠️
+> **Updated Dec 2026:** `anitatortai.hu` is the business's public site and must
+> be found by search engines. Bot Fight Mode can't exempt verified bots on Free
+> (only Super Bot Fight Mode, Pro+, can), so it risks challenging Googlebot.
+> Terraform pins it **off** (`zone_settings.tf`). Rely on the WAF rules, the
+> rate-limiting rule and the app's own limits instead; turn on Turnstile if
+> spam appears.
+
 Detects known-bot request patterns and issues a computational challenge. Free,
 zero-config, meaningfully reduces scraper and scanner noise.
 
@@ -369,7 +404,12 @@ a zone carrying API or machine traffic, it can silently break things you won't
 notice for weeks. **Enable it on one zone at a time and watch Security Events for
 48 hours.** If it breaks something, your only remedy is turning it off.
 
-### Block AI Bots / AI Labyrinth — 🟡 Nice to have
+### Block AI Bots / AI Labyrinth — ⛔ Do not set on `anitatortai.hu`
+> **Updated Dec 2026:** since July 2026 Cloudflare splits AI crawlers into
+> *Search*, *Agent* and *Training*. Blocking them also hides the business from
+> AI search assistants (ChatGPT search, Perplexity), which is the wrong trade for
+> a site that wants customers. Pinned **off** in Terraform.
+
 One-click blocking of AI training crawlers (GPTBot, CCBot, etc.); AI Labyrinth
 feeds them decoy content instead. For a pastry business with original photography
 and copy, blocking AI scrapers is a defensible choice with no SEO cost — these
@@ -700,7 +740,7 @@ Do these in order. Everything else in this document is optional.
 - [ ] Security Level = **Medium**; Browser Integrity Check = **On**
 - [ ] Free Managed Ruleset confirmed deployed
 - [ ] WAF custom rule blocking `/metrics` and friends — [G6](#g6-create-a-waf-custom-rule)
-- [ ] Bot Fight Mode — **on `anitatortai.hu` only**, then watch Events 48h ⚠️
+- [x] Bot Fight Mode / AI-bot blocking — **off** on `anitatortai.hu` (search visibility; pinned in TF)
 - [ ] Mail records still **grey-cloud**; LAN records still grey
 - [ ] Hotlink Protection **off** (social sharing)
 - [ ] Rocket Loader **off**
@@ -715,7 +755,7 @@ Do these in order. Everything else in this document is optional.
 
 ## Sources
 
-Verified against current Cloudflare documentation (July 2026):
+Verified against current Cloudflare documentation (July 2026; re-checked December 2026):
 
 - [Security dashboard — settings & new navigation](https://developers.cloudflare.com/security/settings/)
 - [Making Application Security simple with a new unified dashboard experience](https://blog.cloudflare.com/new-application-security-experience/)
@@ -727,3 +767,7 @@ Verified against current Cloudflare documentation (July 2026):
 - [Page Rules migration guide](https://developers.cloudflare.com/rules/reference/page-rules-migration/)
 - [The future of Page Rules](https://blog.cloudflare.com/future-of-page-rules/)
 - [Notifications (Free = email delivery, proxied records only)](https://developers.cloudflare.com/fundamentals/notifications/)
+- [Get started with the WAF (Free Managed Ruleset on by default)](https://developers.cloudflare.com/waf/get-started/)
+- [Allow traffic from verified bots](https://developers.cloudflare.com/waf/custom-rules/use-cases/allow-traffic-from-verified-bots/)
+- [Rate limiting rules (Free: Path + Verified Bot fields only)](https://developers.cloudflare.com/waf/rate-limiting-rules/)
+- [DNSSEC validation and key management](https://developers.cloudflare.com/dns/dnssec/validation-and-key-management)

@@ -5,11 +5,12 @@ You need to set OP_SERVICE_ACCOUNT_TOKEN secret in GitHub.
 ## Cloudflare
 Creating DNS config in cloudflare
 **Prerequisites:**
-1. Cloudflare account -> get API token
+1. Cloudflare account -> get API token, scoped to the zones `asztalos.net`, `anitatortai.hu`, `anitatorta.hu`
   * zone.zone (read)
   * zone.'single redirect' (edit)
-  * zone.'zone settings' (read)
-  * zone.dns (edit)
+  * zone.'zone settings' (edit) -- zone security settings (`zone_settings.tf`)
+  * zone.'bot management' (edit) -- Bot Fight Mode / AI-bot settings (`zone_settings.tf`)
+  * zone.dns (edit) -- also covers DNSSEC
 2. Terraform Cloud account
 3. homelab-cloudflare workspace in terraform
 4. In the Terraform workspace create CLOUDFLARE_API_TOKEN environment variable (sensitive) with cloudflare API token in it

@@ -89,24 +89,28 @@ admin surface stays internal-only (see the ArgoCD `apps/umami/README.md`).
   DKIM `sig1._domainkey` CNAME, `apple-domain=…` TXT, `_dmarc`. Keep grey, never
   proxy.
 
-## 4. Zone security settings (dashboard, one-time per zone)
+## 4. Zone security settings (Terraform: `zone_settings.tf`)
 
-> For the **full walkthrough of every Free-plan setting** (account + zone), with
-> per-option verdicts and step-by-step guides, see
-> [`CLOUDFLARE-SECURITY.md`](CLOUDFLARE-SECURITY.md). The table below is just the
-> minimum this HomeLab relies on.
+> Per-setting reasoning: [`CLOUDFLARE-SECURITY.md`](CLOUDFLARE-SECURITY.md).
+> Change these in Terraform, not the dashboard; a dashboard edit is reverted by
+> the next apply.
 
-Set these under the zone's **SSL/TLS** and **Security** tabs (Terraform's token
-can't edit them):
+Same baseline on all three zones:
 
 | Setting | Value | Why |
 |---------|-------|-----|
-| SSL/TLS mode | **Full (strict)** | Validate the origin cert end-to-end (the tunnel presents a valid one) |
+| SSL/TLS mode | **Full (strict)** | No unvalidated origin leg if a non-tunnel origin is ever added |
 | Always Use HTTPS | **On** | No plaintext edge requests |
 | Minimum TLS Version | **1.2** | Drop legacy TLS |
-| Automatic HTTPS Rewrites | **On** | Fix mixed-content links |
-| HSTS | **Enable**, max-age 6 months, includeSubDomains **on**, preload **off** | Force HTTPS in browsers. Turn preload on only once every subdomain is HTTPS-only (it's hard to undo) |
-| Security → Bots → **Bot Fight Mode** | **On** | Free-tier automated-bot mitigation |
+| TLS 1.3, Automatic HTTPS Rewrites, Browser Integrity Check | **On** | |
+| Security Level | **Medium** | High challenges CGNAT/VPN visitors |
+| 0-RTT | **Off** | No replayable early data |
+| HSTS | 6 months; `anitatortai.hu`/`anitatorta.hu` includeSubDomains on; `asztalos.net` off (`*.local` may be HTTP) | |
+
+**Bot settings on `anitatortai.hu` are pinned OFF** (Bot Fight Mode, AI-bot
+blocking, AI Labyrinth, managed robots.txt). The site must stay crawlable by
+search engines and AI search, and Bot Fight Mode can't exempt verified bots on
+Free.
 
 **Security-header responsibility split** (don't duplicate blindly):
 - **Edge adds HSTS** (above). The origin does not send HSTS.
@@ -116,9 +120,10 @@ can't edit them):
 - **`/metrics`** is 404'd by the app on public hosts; an edge WAF rule blocking it
   is optional belt-and-suspenders.
 
-Optional hardening: a **WAF custom rule** or **Rate Limiting rule** on the form
-endpoint (`/ajanlatkeres`) — the app already rate-limits per IP/e-mail, so this is
-defense-in-depth. Cloudflare Turnstile is wired in the app but disabled until spam
+Edge rules on `anitatortai.hu` (`anitatortai.tf`): WAF blocks `/metrics` and
+dotfiles (except `/.well-known/`), `stats.anitatortai.hu` only serves
+`/script.js` + `/api/send`, and one rate-limiting rule throttles `/ajanlatkeres`
+(10 req / 10 s per IP). The app still does the real per-IP/e-mail limiting. Cloudflare Turnstile is wired in the app but disabled until spam
 demands it.
 
 ## 5. Edge redirects (Terraform-managed)
@@ -149,8 +154,8 @@ per zone/phase):
   (sensitive). GitHub Actions gets `TF_API_TOKEN` from 1Password via
   `OP_SERVICE_ACCOUNT_TOKEN`.
 - **API token scopes** (README): Zone **read**, DNS **edit**, Single Redirect
-  **edit**, Zone Settings **read**, WAF **edit**, SSL & Certificates **edit**.
-  Zone Settings is read-only → security settings are dashboard-managed (§4).
+  **edit**, Zone Settings **edit**, Bot Management **edit**, WAF **edit**, SSL &
+  Certificates **edit**.
   When adding a **new zone**, confirm the token can edit it (all-zones or add the
   zone) or `apply` will 403.
 - The **tunnel token** lives in 1Password (`kubernetes` vault → `cake-order-app`
