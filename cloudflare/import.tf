@@ -18,3 +18,9 @@ import {
   to = cloudflare_certificate_authorities_hostname_associations.homeassistant
   id = "c292442e09dde675d6f337a5f4d9e7a6"
 }
+
+# Adopts the zone's DNSSEC (enabled by hand, DS already at the registrar).
+import {
+  to = cloudflare_zone_dnssec.asztalos_net
+  id = "c292442e09dde675d6f337a5f4d9e7a6"
+}

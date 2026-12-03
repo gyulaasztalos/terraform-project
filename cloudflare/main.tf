@@ -30,7 +30,8 @@ resource "cloudflare_dns_record" "terraform_managed_resource_8663194f1dcc57cdec3
   zone_id = "c292442e09dde675d6f337a5f4d9e7a6"
 
   lifecycle {
-    ignore_changes = [content]
+    # The DDNS updater owns the address and its TTL.
+    ignore_changes = [content, ttl]
   }
 }
 
@@ -43,7 +44,8 @@ resource "cloudflare_dns_record" "terraform_managed_resource_e61c50ebcdbe13fb312
   zone_id = "c292442e09dde675d6f337a5f4d9e7a6"
 
   lifecycle {
-    ignore_changes = [content]
+    # The DDNS updater owns the address and its TTL.
+    ignore_changes = [content, ttl]
   }
 }
 
@@ -52,12 +54,8 @@ resource "cloudflare_dns_record" "terraform_managed_resource_dc575396724e6a3008e
   proxied = true
   ttl     = 1
   type    = "CNAME"
-  content = "asztalos.net"
+  content = "8efce387-9632-42e0-b627-3b946e314fe7.cfargotunnel.com" # Home Assistant tunnel
   zone_id = "c292442e09dde675d6f337a5f4d9e7a6"
-
-  lifecycle {
-    ignore_changes = [content]
-  }
 }
 
 
@@ -228,4 +226,11 @@ resource "cloudflare_ruleset" "homeassistant_mtls" {
 resource "cloudflare_certificate_authorities_hostname_associations" "homeassistant" {
   zone_id   = "c292442e09dde675d6f337a5f4d9e7a6"
   hostnames = ["homeassistant.asztalos.net"]
+}
+
+# DNSSEC for asztalos.net (already active, DS at the registrar). Managed here so
+# it can't be switched off unnoticed; adopted in import.tf.
+resource "cloudflare_zone_dnssec" "asztalos_net" {
+  zone_id = "c292442e09dde675d6f337a5f4d9e7a6"
+  status  = "active"
 }
