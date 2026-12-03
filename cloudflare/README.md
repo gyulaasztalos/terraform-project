@@ -10,11 +10,12 @@ You need to set OP_SERVICE_ACCOUNT_TOKEN secret in GitHub.
 
 Creating DNS config in cloudflare
 **Prerequisites:**
-1. Cloudflare account -> get API token
+1. Cloudflare account -> get API token, scoped to the zones `asztalos.net`, `anitatortai.hu`, `anitatorta.hu`
   * zone.zone (read)
   * zone.'single redirect' (edit)
-  * zone.'zone settings' (read)
-  * zone.dns (edit)
+  * zone.'zone settings' (edit) -- zone security settings (`zone_settings.tf`)
+  * zone.'bot management' (edit) -- Bot Fight Mode / AI-bot settings (`zone_settings.tf`)
+  * zone.dns (edit) -- also covers DNSSEC
   * zone.'waf' (edit) -- required for the WAF custom rules ruleset (mTLS enforcement)
   * zone.'ssl and certificates' (edit) -- required for the mTLS hostname association
 2. Terraform Cloud account
