@@ -152,7 +152,8 @@ resource "cloudflare_dns_record" "anitatortai_dkim" {
 
 # DMARC: quarantine, same policy as asztalos.net (same iCloud setup, where SPF
 # is aligned and DKIM signs as the custom domain). Was p=none, which lets anyone
-# spoof info@anitatortai.hu to customers.
+# spoof info@anitatortai.hu to customers. Aggregate reports go to Cloudflare
+# DMARC Management (Email → DMARC Management); the rua prefix is per zone.
 import {
   to = cloudflare_dns_record.anitatortai_dmarc
   id = "94bb9c1d6ecc4db3dc899f9564def962/5f4702f160b93a9b54568beb74a1ad41"
@@ -162,7 +163,7 @@ resource "cloudflare_dns_record" "anitatortai_dmarc" {
   zone_id = local.anitatortai_zone_id
   name    = "_dmarc.anitatortai.hu"
   type    = "TXT"
-  content = "\"v=DMARC1; p=quarantine\""
+  content = "\"v=DMARC1; p=quarantine; rua=mailto:5dfe915e33b646a096cabba13a0ac3d6@dmarc-reports.cloudflare.net\""
   proxied = false
   ttl     = 1
 }

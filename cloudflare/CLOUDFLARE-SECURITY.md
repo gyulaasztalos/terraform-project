@@ -45,11 +45,27 @@ steps below are reference, not to-do.
 | `asztalos.net` + `anitatorta.hu`: TLS 1.0, plain HTTP, SSL "Full", no HSTS | Baseline settings on all zones | `zone_settings.tf` |
 | Bot settings could hide the business site from search engines | Bot Fight Mode + AI-bot blocking pinned **off** on `anitatortai.hu` | `zone_settings.tf` |
 | Certificate Transparency monitoring off | On, all three zones | API (no TF resource) |
+| No notifications at all | 6 email policies: tunnel health, tunnel created/deleted, Universal SSL, HTTP DDoS, Security Insights, abuse reports | API (account level) |
+| `anitatortai.hu` DMARC had no reporting | DMARC Management on; `rua` in the record | `anitatortai.tf` + API |
 
-Still manual (account level, outside the zone-scoped token): 2FA/passkey, API
-token expiry, notifications (Tunnel health, Universal SSL, DNSSEC), registrar
-lock + DS records at the .hu registrar, and enabling DMARC Management on
-`anitatortai.hu` to get aggregate reports (`rua`).
+**Account level** (done via the API, not Terraform: the CI token stays
+zone-scoped). Verified: one member, 2FA on; `asztalos.net` registrar-locked at
+Cloudflare Registrar; both tunnels have a catch-all `http_status:404` and
+`stats` is path-limited at the tunnel too; audit log shows only your IPs,
+Terraform Cloud and Cloudflare itself.
+
+**Deliberately left alone:**
+- Home Assistant mTLS skip + block pair (Security Center flags "too many skip
+  rules"). Equivalent to one rule, but the with-certificate path can't be tested
+  from here and a mistake locks you out.
+- `local.asztalos.net` / `*.local` resolving publicly to the DDNS home IP. The
+  apex already publishes that IP by design.
+- Managed `security.txt`: expires yearly, little value for a bakery site.
+- Page Shield: cake-order's strict CSP (no third-party scripts) is the stronger
+  control.
+
+**Still yours:** DS records at the .hu registrar (added 2026-12-03, waiting for
+the registry), API token expiry dates, and passkey as a second factor.
 
 ---
 
