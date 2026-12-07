@@ -228,7 +228,9 @@ resource "cloudflare_ruleset" "anitatortai_www_to_apex" {
           }
         }
 
-        expression = "(http.host eq \"anitatortai.hu\")"
+        # security.txt is served by Cloudflare's edge feature (API-managed, see
+        # CLOUDFLARE.md), but redirect rules run first, so it is exempted here.
+        expression = "(http.host eq \"anitatortai.hu\" and http.request.uri.path ne \"/.well-known/security.txt\")"
       }
     ]
   )

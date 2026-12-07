@@ -31,6 +31,11 @@ settings and bot settings.
   notification policies, DMARC Management toggle) → dashboard/API.
 - **Certificate Transparency alerts** → no provider resource; enabled via API on
   all three zones (Dec 2026).
+- **security.txt** (Security Center) → no provider resource; set via API on
+  `anitatortai.hu` and `anitatorta.hu` (contact `info@anitatortai.hu`, `Expires`
+  2027-12-01: renew before then). Cloudflare serves it at the edge *after*
+  redirect rules, so the pre-launch Facebook redirect exempts its path; `www` and
+  `anitatorta.hu` reach it by redirect. Not published on `asztalos.net`.
 - **Tunnel creation + public-hostname → service mapping** → Zero Trust dashboard
   (see §3). The tunnel *token* lives in 1Password; `cloudflared` runs in-cluster
   (ArgoCD repo).
