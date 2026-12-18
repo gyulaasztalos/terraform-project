@@ -142,9 +142,11 @@ per zone/phase):
 
 `homeassistant.asztalos.net` requires a **verified client certificate**. Two parts:
 - **WAF ruleset** `homeassistant_mtls` (`http_request_firewall_custom`,
-  `main.tf`): a **skip** rule for verified certs evaluated **before** a **block**
-  rule for everyone else. **Order matters** and is controlled by the list order in
-  Terraform, not dashboard drag-and-drop.
+  `main.tf`): a single **block** rule for requests to the hostname *without* a
+  verified client certificate, or with a **revoked** one (`cert_verified` alone
+  stays true for revoked certs). It replaced a skip-then-block pair in Dec 2026,
+  which had no revocation check and tripped Security Center's "too many skip
+  rules" insight.
 - **CA hostname association** binds the hostname to the zone's Cloudflare Managed
   CA (a per-zone singleton).
 - **Cert issuance is manual** — Cloudflare won't return a private key it

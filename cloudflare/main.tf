@@ -182,13 +182,12 @@ resource "cloudflare_ruleset" "github_redirect" {
   ]
 }
 
-# WAF custom rules enforcing mTLS on the Home Assistant tunnel hostname.
-# Pattern: https://kcore.org/2024/06/28/using-cloudflare-zerotrust-and-mtls-with-home-assistant-via-the-internet/
-#
-# Rule order matters and is controlled by list order below (not by dashboard
-# drag-and-drop): the "skip" rule must be evaluated before the "block" rule,
-# otherwise verified mTLS clients would be blocked before ever reaching the
-# skip rule.
+# WAF custom rule enforcing mTLS on the Home Assistant tunnel hostname: one
+# block rule for requests WITHOUT a verified, non-revoked client certificate.
+# (Until Dec 2026 this was a skip-if-verified rule followed by a block-all rule:
+# same effect minus the revocation check, and it tripped Security Center's
+# "too many skip rules" insight.)
+# Pattern: https://developers.cloudflare.com/ssl/client-certificates/enable-mtls/
 resource "cloudflare_ruleset" "homeassistant_mtls" {
   zone_id     = "c292442e09dde675d6f337a5f4d9e7a6"
   name        = "homeassistant.asztalos.net mTLS enforcement"
@@ -198,22 +197,12 @@ resource "cloudflare_ruleset" "homeassistant_mtls" {
 
   rules = [
     {
-      ref         = "skip_verified_mtls_homeassistant"
-      enabled     = true
-      description = "Skip remaining custom rules when homeassistant.asztalos.net presents a verified mTLS client certificate"
-      action      = "skip"
-      expression  = "(cf.tls_client_auth.cert_verified and http.host eq \"homeassistant.asztalos.net\")"
-
-      action_parameters = {
-        ruleset = "current"
-      }
-    },
-    {
       ref         = "block_homeassistant_without_mtls"
       enabled     = true
-      description = "Block homeassistant.asztalos.net for requests without a verified mTLS client certificate"
+      description = "Block homeassistant.asztalos.net for requests without a verified, non-revoked mTLS client certificate"
       action      = "block"
-      expression  = "(http.host eq \"homeassistant.asztalos.net\")"
+      # cert_verified stays true for a revoked cert, hence the explicit revoked check.
+      expression = "(http.host eq \"homeassistant.asztalos.net\" and (not cf.tls_client_auth.cert_verified or cf.tls_client_auth.cert_revoked))"
     }
   ]
 }
